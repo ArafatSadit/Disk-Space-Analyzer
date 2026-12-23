@@ -1,0 +1,51 @@
+progressbar.dsa-volume trough {
+    min-width: 230px;
+    min-height: 8px;
+    border-radius: 4px;
+    background-color: alpha(currentColor, 0.15);
+}
+progressbar.dsa-volume progress {
+    min-height: 8px;
+    border-radius: 4px;
+    background-color: @accent_bg_color;
+}
+progressbar.dsa-volume.dsa-warn progress {
+    background-color: @warning_bg_color;
+}
+progressbar.dsa-volume.dsa-crit progress {
+    background-color: @error_bg_color;
+}
+
+progressbar.dsa-pct-pill {
+    min-width: 56px;
+}
+progressbar.dsa-pct-pill trough {
+    min-height: 20px;
+    border-radius: 5px;
+    background-color: alpha(currentColor, 0.10);
+}
+progressbar.dsa-pct-pill progress {
+    min-height: 20px;
+    border-radius: 5px;
+    background-color: alpha(@accent_bg_color, 0.45);
+}
+
+.dsa-pct-label {
+    font-size: 0.80em;
+    font-weight: 500;
+}
+
+columnview.dsa-tree listview row {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+.dsa-center-label {
+    font-size: 0.90em;
+    font-weight: 600;
+}
+
+.dsa-chart-switch button {
+    padding: 5px 14px;
+    font-weight: 600;
+}
