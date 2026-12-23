@@ -188,8 +188,65 @@ pub fn setup(state: &State, ui: &Rc<Ui>) {
     });
 }
 
+fn collect_expanded(model: &gtk::TreeListModel) -> Vec<u32> {
+    fn walk(row: &gtk::TreeListRow, out: &mut Vec<u32>) {
+        if !row.is_expanded() {
+            return;
+        }
+        if let Some(idx) = idx_of_row(row) {
+            out.push(idx);
+        }
+        if let Some(children) = row.children() {
+            for i in 0..children.n_items() {
+                if let Some(child_row) = row.child_row(i) {
+                    walk(&child_row, out);
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for i in 0..model.n_items() {
+        if let Some(row) = model.row(i) {
+            walk(&row, &mut out);
+        }
+    }
+    out
+}
+
+pub fn restore_expanded(state: &State, ui: &Rc<Ui>, expanded: &[u32]) {
+    let Some(model) = ui.tree_model.borrow().clone() else { return };
+    let chains: Vec<Vec<u32>> = {
+        let st = state.borrow();
+        let Some(tree) = st.tree.as_ref() else { return };
+        expanded.iter().map(|&target| tree.ancestors(target)).collect()
+    };
+    let set: std::collections::HashSet<u32> = expanded.iter().copied().collect();
+    for chain in chains {
+        let Some(&target) = chain.last() else { continue };
+        let Some(mut row) = model.row(0) else { continue };
+        for &idx in chain.iter().skip(1) {
+            if set.contains(&idx) || idx == target {
+                row.set_expanded(true);
+            }
+            let Some(children) = row.children() else { break };
+            let pos = (0..children.n_items()).find(|&i| children.item(i).as_ref().and_then(idx_of_obj) == Some(idx));
+            let Some(next) = pos.and_then(|p| row.child_row(p)) else { break };
+            row = next;
+        }
+        if set.contains(&target) {
+            row.set_expanded(true);
+        }
+    }
+}
+
 /// Builds a fresh tree model from `state.tree` and expands the root.
 pub fn rebuild(state: &State, ui: &Rc<Ui>) {
+    let prev_expanded = ui
+        .tree_model
+        .borrow()
+        .as_ref()
+        .map(collect_expanded)
+        .unwrap_or_default();
     let root_store = gio::ListStore::new::<glib::BoxedAnyObject>();
     root_store.append(&glib::BoxedAnyObject::new(0u32));
 
@@ -225,6 +282,9 @@ pub fn rebuild(state: &State, ui: &Rc<Ui>) {
     *ui.selection.borrow_mut() = Some(selection);
     if let Some(row) = model.row(0) {
         row.set_expanded(true);
+    }
+    if !prev_expanded.is_empty() {
+        restore_expanded(state, ui, &prev_expanded);
     }
 }
 
